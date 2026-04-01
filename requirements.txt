@@ -1,0 +1,12 @@
+# --- Computer Vision & AI ---
+ultralytics==8.1.0
+opencv-python==4.9.0.80
+
+# --- Audio Processing & Math ---
+numpy==1.26.4
+scipy==1.12.0
+librosa==0.10.1
+matplotlib==3.8.3
+
+# --- Machine Learning (Seismic CNN) ---
+tensorflow==2.15.0
