@@ -28,7 +28,8 @@ def generate_frames():
         else:
             # Run YOLO AI ONLY looking for Elephants (Class ID 20)
             # Change to [0] if you want to test it on yourself right now!
-            results = model(frame, classes=[20], verbose=False)
+            # 2. Run YOLO Tracking with ByteTrack (Class ID 20 for Elephant)
+            results = model.track(frame, classes=[20], persist=True, tracker="bytetrack.yaml", verbose=False)
             
             # --- DATABASE LOGGING LOGIC ---
             # Check if YOLO actually found anything in this frame

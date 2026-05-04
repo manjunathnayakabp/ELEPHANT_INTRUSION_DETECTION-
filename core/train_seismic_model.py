@@ -4,30 +4,34 @@ import os
 
 def build_tiny_cnn(input_shape=(64, 64, 3)):
     """
-    Builds a lightweight Convolutional Neural Network.
-    Small enough to run on a Raspberry Pi without draining the battery!
+    Stabilized CNN with Batch Normalization to prevent 0.693 Model Collapse.
     """
     model = models.Sequential([
-        # Layer 1: Look for basic shapes/lines in the spectrogram
+        # Layer 1
         layers.Conv2D(16, (3, 3), activation='relu', input_shape=input_shape),
+        layers.BatchNormalization(), # NEW: Keeps signals strong and stable
         layers.MaxPooling2D((2, 2)),
         
-        # Layer 2: Look for more complex patterns (like the bright frequency bands)
+        # Layer 2
         layers.Conv2D(32, (3, 3), activation='relu'),
+        layers.BatchNormalization(), # NEW: Prevents the 50/50 guessing issue
         layers.MaxPooling2D((2, 2)),
         
-        # Layer 3: Flatten the image into a 1D list of numbers
+        # Brain
         layers.Flatten(),
-        
-        # Layer 4: Make a decision based on those numbers
         layers.Dense(32, activation='relu'),
         
-        # Output Layer: 1 node (0 = Background, 1 = Elephant)
+        # REDUCED DROPOUT: Changed from 0.5 to 0.2. 
+        # Enough to stop memorization, but not enough to cause amnesia!
+        layers.Dropout(0.2), 
+        
         layers.Dense(1, activation='sigmoid')
     ])
     
-    # Compile the model with standard settings for binary classification
-    model.compile(optimizer='adam',
+    # Restored standard learning rate
+    optimizer = tf.keras.optimizers.Adam(learning_rate=0.001)
+    
+    model.compile(optimizer=optimizer,
                   loss='binary_crossentropy',
                   metrics=['accuracy'])
     return model
@@ -64,7 +68,7 @@ if __name__ == "__main__":
     # 4. Train the AI!
     # epochs=10 means it will look at the entire dataset 10 times to learn
     print("\n--- STARTING TRAINING ---")
-    model.fit(dataset, epochs=10)
+    model.fit(dataset, epochs=40)
     print("--- TRAINING COMPLETE ---\n")
 
     # 5. Save the trained brain so we can use it later

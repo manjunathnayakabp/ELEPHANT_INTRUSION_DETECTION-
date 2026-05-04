@@ -1,0 +1,193 @@
+/* GENERAL PAGE STYLE */
+
+body{
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    margin:0;
+    padding:0;
+    color:white;
+
+    background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    min-height:100vh;
+}
+
+
+/* HEADER */
+
+.header{
+    text-align:center;
+    padding:25px;
+    margin-bottom:20px;
+    border-bottom:1px solid rgba(255,255,255,0.1);
+}
+
+.header h1{
+    margin:0;
+    font-size:32px;
+    letter-spacing:1px;
+    color:#6cff8f;
+}
+
+.header p{
+    opacity:0.8;
+}
+
+
+/* GRID LAYOUT */
+
+.grid-container{
+    display:grid;
+    grid-template-columns: 2fr 1fr;
+    gap:25px;
+    max-width:1200px;
+    margin:auto;
+    padding:20px;
+}
+
+
+/* CARDS */
+
+.card{
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(10px);
+
+    border-radius:12px;
+    padding:25px;
+
+    box-shadow:
+        0 8px 20px rgba(0,0,0,0.4);
+
+    transition:0.3s;
+}
+
+.card:hover{
+    transform: translateY(-5px);
+    box-shadow:
+        0 12px 30px rgba(0,0,0,0.6);
+}
+
+.card h3{
+    margin-top:0;
+    color:#6cff8f;
+}
+
+
+/* VIDEO */
+
+.video-container img{
+    width:100%;
+    border-radius:10px;
+    border:2px solid rgba(255,255,255,0.1);
+}
+
+
+/* UPLOAD SECTION */
+
+.upload-section{
+    background: rgba(0,0,0,0.3);
+    padding:18px;
+    border-radius:10px;
+    text-align:center;
+    margin-top:15px;
+}
+
+input[type="file"]{
+    margin-bottom:10px;
+}
+
+
+/* BUTTON */
+
+button{
+    background: linear-gradient(45deg,#4CAF50,#00e676);
+    border:none;
+    padding:12px 25px;
+    border-radius:6px;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+
+    transition:0.3s;
+}
+
+button:hover{
+    transform:scale(1.05);
+    box-shadow:0 5px 15px rgba(0,0,0,0.4);
+}
+
+
+/* ALERT TEXT */
+
+.text-alert{
+    color:#ff4d4d;
+}
+
+.text-safe{
+    color:#4CAF50;
+}
+
+
+/* DIALS */
+
+.dial-container{
+    display:flex;
+    justify-content:space-around;
+    margin-top:25px;
+}
+
+.dial-wrapper{
+    text-align:center;
+}
+
+/* Dial Circle */
+
+.dial{
+    width:110px;
+    height:110px;
+
+    border-radius:50%;
+    border:4px solid #00e676;
+
+    position:relative;
+    margin:auto;
+
+    background:
+        radial-gradient(circle at center,#1a1a1a,#000);
+
+    box-shadow:
+        inset 0 0 10px rgba(0,0,0,0.8),
+        0 0 15px rgba(0,255,150,0.4);
+
+    transition:transform 0.3s ease;
+}
+
+/* Dial Pointer */
+
+.dial::after{
+    content:"";
+    position:absolute;
+
+    top:10px;
+    left:50%;
+
+    width:4px;
+    height:40px;
+
+    background:#ff4d4d;
+
+    transform:translateX(-50%);
+}
+
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width:900px){
+
+    .grid-container{
+        grid-template-columns:1fr;
+    }
+
+    .dial-container{
+        gap:20px;
+    }
+
+}

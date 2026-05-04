@@ -1,31 +1,42 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Team Krushi - Elephant Intrusion System</title>
+    <title>Team Krushi - Active Prevention Dashboard</title>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #121212; color: #ffffff; margin: 0; padding: 20px; }
-        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 10px; }
+        .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #333; padding-bottom: 10px; }
         .header h1 { color: #4CAF50; margin: 0; }
-        .container { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; }
-        .card { background-color: #1e1e1e; border-radius: 10px; padding: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.3); width: 100%; max-width: 600px; }
-        .video-container { width: 100%; border-radius: 8px; overflow: hidden; border: 2px solid #333; }
-        .video-container img { width: 100%; height: auto; display: block; }
-        .status-panel { display: flex; justify-content: space-between; margin-top: 20px; }
-        .status-box { text-align: center; padding: 15px; background: #2a2a2a; border-radius: 8px; flex: 1; margin: 0 5px; }
-        .status-indicator { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: #4CAF50; margin-right: 5px; }
-        .alert-red { background-color: #f44336; }
+        .grid-container { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; max-width: 1200px; margin: auto; }
+        .card { background-color: #1e1e1e; border-radius: 10px; padding: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+        .video-container img { width: 100%; border-radius: 8px; border: 2px solid #333; }
+        
+        /* Virtual Arm Dials */
+        .dial-container { display: flex; justify-content: space-around; margin-top: 20px; }
+        .dial-wrapper { text-align: center; }
+        .dial { width: 100px; height: 100px; border-radius: 50%; border: 4px solid #4CAF50; position: relative; margin: auto; transition: transform 0.2s ease-out; }
+        .dial::after { content: ''; position: absolute; top: 0; left: 48px; width: 4px; height: 50px; background-color: #f44336; } /* The pointer line */
+        
+        /* Upload Section */
+        .upload-section { background: #2a2a2a; padding: 15px; border-radius: 8px; margin-top: 15px; text-align: center; }
+        input[type="file"] { margin-bottom: 10px; }
+        button { background-color: #4CAF50; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #45a049; }
+        #upload-result { margin-top: 10px; font-weight: bold; }
+        .text-alert { color: #f44336; }
+        .text-safe { color: #4CAF50; }
     </style>
 </head>
 <body>
 
     <div class="header">
         <h1>🐘 Active Intrusion Prevention System</h1>
-        <p>Live Dashboard - Node Alpha</p>
+        <p>Digital Twin Dashboard</p>
     </div>
 
-    <div class="container">
+    <div class="grid-container">
         <div class="card">
             <h3>Live Vision System</h3>
             <div class="video-container">
@@ -34,47 +45,82 @@
         </div>
 
         <div class="card">
-            <h3>System Diagnostics</h3>
-            <div class="status-panel">
-                <div class="status-box">
-                    <h4>Seismic Array</h4>
-                    <p><span class="status-indicator"></span> Listening</p>
+            <h3>Manual Seismic Trigger</h3>
+            <p style="font-size: 0.9em; color: #aaa;">Upload a test spectrogram image to simulate an incoming vibration and wake the AI.</p>
+            
+            <div class="upload-section">
+                <input type="file" id="seismic-file" accept="image/png, image/jpeg">
+                <br>
+                <button onclick="uploadSeismicData()">Inject Seismic Data</button>
+                <p id="upload-result"></p>
+            </div>
+
+            <h3 style="margin-top: 30px;">Digital Twin: Deterrence Arm</h3>
+            <p style="font-size: 0.9em; color: #aaa; text-align: center;">Live Motor Telemetry</p>
+            
+            <div class="dial-container">
+                <div class="dial-wrapper">
+                    <div id="pan-dial" class="dial" style="transform: rotate(90deg);"></div>
+                    <p>Pan: <span id="pan-text">90</span>°</p>
                 </div>
-                <div class="status-box">
-                    <h4>Deterrence Arm</h4>
-                    <p><span class="status-indicator"></span> Standby</p>
-                </div>
-                <div class="status-box">
-                    <h4>Target Status</h4>
-                    <p id="target-status">Clear</p>
+                <div class="dial-wrapper">
+                    <div id="tilt-dial" class="dial" style="transform: rotate(90deg);"></div>
+                    <p>Tilt: <span id="tilt-text">90</span>°</p>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="card" style="width: 100%; max-width: 1220px;">
-            <h3>Security Event Log</h3>
-            <table style="width: 100%; text-align: left; border-collapse: collapse; margin-top: 10px;">
-                <thead>
-                    <tr style="border-bottom: 2px solid #333;">
-                        <th style="padding: 10px;">Timestamp</th>
-                        <th style="padding: 10px;">Event Details</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for log in logs %}
-                    <tr style="border-bottom: 1px solid #333; background-color: rgba(244, 67, 54, 0.1);">
-                        <td style="padding: 10px;">{{ log[0] }}</td>
-                        <td style="padding: 10px; color: #ff5252;">⚠️ {{ log[1] }}</td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="2" style="padding: 20px; text-align: center; color: #888;">No recent intrusions detected. Sector is clear.</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+    <script>
+        // 1. Handle File Upload
+        function uploadSeismicData() {
+            const fileInput = document.getElementById('seismic-file');
+            const resultText = document.getElementById('upload-result');
+            
+            if (fileInput.files.length === 0) {
+                resultText.innerText = "Please select a file first.";
+                return;
+            }
 
+            resultText.innerText = "Analyzing vibration...";
+            resultText.className = "";
+
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+
+            fetch('/upload_seismic', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                resultText.innerText = data.message;
+                if(data.status === "ALERT") {
+                    resultText.className = "text-alert";
+                } else {
+                    resultText.className = "text-safe";
+                }
+            })
+            .catch(error => {
+                resultText.innerText = "Error analyzing file.";
+            });
+        }
+
+        // 2. Poll the server for motor angles and update the dials
+        setInterval(() => {
+            fetch('/api/status')
+            .then(response => response.json())
+            .then(data => {
+                // Update the text
+                document.getElementById('pan-text').innerText = data.pan;
+                document.getElementById('tilt-text').innerText = data.tilt;
+                
+                // Rotate the CSS Dials
+                // We add/subtract to map 0-180 logic visually onto the circle
+                document.getElementById('pan-dial').style.transform = `rotate(${data.pan}deg)`;
+                document.getElementById('tilt-dial').style.transform = `rotate(${data.tilt}deg)`;
+            });
+        }, 200); // Check every 200 milliseconds for smooth animation
+    </script>
 </body>
 </html>
