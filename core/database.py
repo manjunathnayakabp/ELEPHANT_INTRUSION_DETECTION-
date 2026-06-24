@@ -1,57 +1,59 @@
-import sqlite3
+from pymongo import MongoClient
+import time
 from datetime import datetime
-import os
 
-# Define where the database file will live
-DB_PATH = 'data/elephant_logs.db'
+# ==========================================
+# MONGODB CONFIGURATION
+# ==========================================
+# For local edge deployment: 'mongodb://localhost:27017/'
+# For cloud sync (Atlas): 'mongodb+srv://<user>:<password>@cluster.mongodb.net/'
+MONGO_URI = 'mongodb://localhost:27017/'
+
+try:
+    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=2000)
+    db = client['krushi_edge_defense']
+    collection = db['intrusion_logs']
+except Exception as e:
+    print(f"[CRITICAL] Failed to initialize MongoDB client: {e}")
 
 def init_db():
-    """Creates the database and the table if they don't exist."""
-    # Ensure the data directory exists
-    os.makedirs('data', exist_ok=True)
-    
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    # Create a simple table with an ID, a Timestamp, and the Event Details
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS alerts (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            timestamp TEXT,
-            event_type TEXT
-        )
-    ''')
-    conn.commit()
-    conn.close()
-    print("[DATABASE] SQLite initialized successfully.")
+    """Pings the MongoDB server to ensure the connection is active."""
+    try:
+        # The ismaster command is cheap and requires no auth
+        client.admin.command('ismaster')
+        print("[DATABASE] MongoDB Telemetry Pipeline Online!")
+    except Exception as e:
+        print(f"[ERROR] MongoDB Connection Refused. Is the database running? Error: {e}")
 
 def log_intrusion():
-    """Saves a new elephant detection event to the database."""
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    
-    # Get the exact current date and time
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    
-    cursor.execute("INSERT INTO alerts (timestamp, event_type) VALUES (?, ?)", 
-                   (now, "Elephant Detected - Deterrence Activated"))
-    
-    conn.commit()
-    conn.close()
-    print(f"[DATABASE] Logged new event at {now}")
+    """Constructs a JSON document and inserts it into the NoSQL collection."""
+    try:
+        # In NoSQL, we can easily add dynamic fields later (like GPS or Temp)
+        event_document = {
+            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "unix_time": time.time(),
+            "event_type": "Seismic & Vision Trigger",
+            "threat_level": "CRITICAL",
+            "action": "Hardware Deterrence Deployed"
+        }
+        
+        collection.insert_one(event_document)
+        print(f"[DATABASE] Intrusion logged to MongoDB at {event_document['timestamp']}")
+    except Exception as e:
+        print(f"[ERROR] Failed to write to MongoDB: {e}")
 
 def get_recent_logs(limit=5):
-    """Fetches the most recent logs to display on the web dashboard."""
+    """Retrieves the latest logs and formats them for the React frontend."""
     try:
-        conn = sqlite3.connect(DB_PATH)
-        cursor = conn.cursor()
-        # Grab the newest rows first
-        cursor.execute("SELECT timestamp, event_type FROM alerts ORDER BY id DESC LIMIT ?", (limit,))
-        logs = cursor.fetchall()
-        conn.close()
-        return logs
-    except sqlite3.OperationalError:
-        # If the database hasn't been created yet, return an empty list
+        # Sort by unix_time descending (-1) to get the newest first
+        cursor = collection.find().sort("unix_time", -1).limit(limit)
+        
+        formatted_logs = []
+        for doc in cursor:
+            # Map the MongoDB document back to the [Timestamp, Event] array format our React UI expects
+            formatted_logs.append([doc["timestamp"], doc["event_type"]])
+            
+        return formatted_logs
+    except Exception as e:
+        print(f"[ERROR] Failed to read from MongoDB: {e}")
         return []
-
-# Run this once when the file is loaded to ensure the DB exists
-init_db()

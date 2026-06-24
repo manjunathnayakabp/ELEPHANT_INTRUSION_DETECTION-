@@ -1,126 +1,486 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Team Krushi - Active Prevention Dashboard</title>
+    <title>Team Krushi - Edge AI Node</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                        display: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        obsidian: '#0a0a0a',
+                        theatre: '#121212',
+                        brass: '#d4af37',
+                        crimson: '#dc2626',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7.23.9/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script id="log-data" type="application/json">
+        {{ logs | default('[]') | tojson | safe }}
+    </script>
+    <script>
+        let parsedLogs = [];
+        try {
+            const rawData = document.getElementById('log-data').textContent.trim();
+            if (!rawData.includes('{' + '{')) { parsedLogs = JSON.parse(rawData); }
+        } catch (e) { console.warn("Log parse failed."); }
+        window.INITIAL_LOGS = parsedLogs;
+    </script>
+
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #121212; color: #ffffff; margin: 0; padding: 20px; }
-        .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #333; padding-bottom: 10px; }
-        .header h1 { color: #4CAF50; margin: 0; }
-        .grid-container { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; max-width: 1200px; margin: auto; }
-        .card { background-color: #1e1e1e; border-radius: 10px; padding: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
-        .video-container img { width: 100%; border-radius: 8px; border: 2px solid #333; }
+        /* Glassmorphism & Dramatic Glows */
+        .glass-panel {
+            background: rgba(18, 18, 18, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(212, 175, 55, 0.15);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.7);
+        }
+        .motor-dial { transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .glow-text { text-shadow: 0 0 15px rgba(212, 175, 55, 0.4); }
+        .alert-glow { box-shadow: 0 0 20px rgba(220, 38, 38, 0.6); }
         
-        /* Virtual Arm Dials */
-        .dial-container { display: flex; justify-content: space-around; margin-top: 20px; }
-        .dial-wrapper { text-align: center; }
-        .dial { width: 100px; height: 100px; border-radius: 50%; border: 4px solid #4CAF50; position: relative; margin: auto; transition: transform 0.2s ease-out; }
-        .dial::after { content: ''; position: absolute; top: 0; left: 48px; width: 4px; height: 50px; background-color: #f44336; } /* The pointer line */
-        
-        /* Upload Section */
-        .upload-section { background: #2a2a2a; padding: 15px; border-radius: 8px; margin-top: 15px; text-align: center; }
-        input[type="file"] { margin-bottom: 10px; }
-        button { background-color: #4CAF50; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; }
-        button:hover { background-color: #45a049; }
-        #upload-result { margin-top: 10px; font-weight: bold; }
-        .text-alert { color: #f44336; }
-        .text-safe { color: #4CAF50; }
+        /* Custom Scrollbar for the table */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #d4af37; }
     </style>
 </head>
-<body>
+<body class="bg-obsidian text-gray-200 font-sans min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-neutral-900 via-obsidian to-black">
+    
+    <div id="root"></div>
 
-    <div class="header">
-        <h1>🐘 Active Intrusion Prevention System</h1>
-        <p>Digital Twin Dashboard</p>
-    </div>
+    {% raw %}
+    <script type="text/babel" data-presets="react">
+        const { useState, useEffect, useRef } = React;
 
-    <div class="grid-container">
-        <div class="card">
-            <h3>Live Vision System</h3>
-            <div class="video-container">
-                <img src="{{ url_for('video_feed') }}" alt="Live Camera Feed">
-            </div>
-        </div>
+        // ==========================================
+        // UPGRADED 3D DIGITAL TWIN (Silver & Brass)
+        // ==========================================
+        function DigitalTwin({ pan, tilt }) {
+            const mountRef = useRef(null);
+            const sceneRef = useRef(null);
+            const controlsRef = useRef(null); // Reference for mouse controls
 
-        <div class="card">
-            <h3>Manual Seismic Trigger</h3>
-            <p style="font-size: 0.9em; color: #aaa;">Upload a test spectrogram image to simulate an incoming vibration and wake the AI.</p>
-            
-            <div class="upload-section">
-                <input type="file" id="seismic-file" accept="image/png, image/jpeg">
-                <br>
-                <button onclick="uploadSeismicData()">Inject Seismic Data</button>
-                <p id="upload-result"></p>
-            </div>
+            useEffect(() => {
+                const width = mountRef.current.clientWidth;
+                const height = mountRef.current.clientHeight;
+                const scene = new THREE.Scene();
+                
+                // Removed the heavy fog so you can see the whole structure clearly
+                scene.fog = new THREE.FogExp2(0x000000, 0.02);
 
-            <h3 style="margin-top: 30px;">Digital Twin: Deterrence Arm</h3>
-            <p style="font-size: 0.9em; color: #aaa; text-align: center;">Live Motor Telemetry</p>
-            
-            <div class="dial-container">
-                <div class="dial-wrapper">
-                    <div id="pan-dial" class="dial" style="transform: rotate(90deg);"></div>
-                    <p>Pan: <span id="pan-text">90</span>°</p>
-                </div>
-                <div class="dial-wrapper">
-                    <div id="tilt-dial" class="dial" style="transform: rotate(90deg);"></div>
-                    <p>Tilt: <span id="tilt-text">90</span>°</p>
-                </div>
-            </div>
-        </div>
-    </div>
+                // Pulled the camera back slightly to fit the whole arm
+                const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
+                camera.position.set(6, 5, 8); 
 
-    <script>
-        // 1. Handle File Upload
-        function uploadSeismicData() {
-            const fileInput = document.getElementById('seismic-file');
-            const resultText = document.getElementById('upload-result');
-            
-            if (fileInput.files.length === 0) {
-                resultText.innerText = "Please select a file first.";
-                return;
-            }
+                const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                renderer.setSize(width, height);
+                renderer.setClearColor(0x000000, 0); 
+                mountRef.current.appendChild(renderer.domElement);
 
-            resultText.innerText = "Analyzing vibration...";
-            resultText.className = "";
+                // Enable Mouse Orbit Controls
+                const controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.enableDamping = true;
+                controls.dampingFactor = 0.05;
+                controls.target.set(0, 2.5, 0); // Focus camera on the middle of the arm
+                controlsRef.current = controls;
 
-            const formData = new FormData();
-            formData.append("file", fileInput.files[0]);
+                // Brighter Studio Lighting
+                const mainLight = new THREE.SpotLight(0xffffff, 2.0);
+                mainLight.position.set(10, 15, 10);
+                scene.add(mainLight);
+                
+                const fillLight = new THREE.DirectionalLight(0xffffff, 1.0);
+                fillLight.position.set(-10, 5, -10);
+                scene.add(fillLight);
+                
+                scene.add(new THREE.AmbientLight(0x666666)); // Increased ambient light significantly
 
-            fetch('/upload_seismic', {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                resultText.innerText = data.message;
-                if(data.status === "ALERT") {
-                    resultText.className = "text-alert";
-                } else {
-                    resultText.className = "text-safe";
+                // BRIGHTER MATERIALS
+                const matGunmetal = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.3, metalness: 0.7 }); // Highly visible silver/grey
+                const matBrass = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.2, metalness: 0.9 });
+                const matCrimson = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4, metalness: 0.2 });
+                const matLens = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.0, metalness: 1.0 });
+
+                // Build Geometry
+                const base = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.8, 0.5, 32), matGunmetal);
+                scene.add(base);
+
+                const panGroup = new THREE.Group();
+                panGroup.position.y = 0.25;
+                scene.add(panGroup);
+
+                const panJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.4, 32), matBrass);
+                panJoint.position.y = 0.2;
+                panGroup.add(panJoint);
+
+                // THE ARM / MAST
+                const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 3.5, 32), matGunmetal);
+                mast.position.y = 2.15; // Centered properly
+                panGroup.add(mast);
+
+                const tiltGroup = new THREE.Group();
+                tiltGroup.position.y = 3.9; // Moved to the very top of the new taller arm
+                panGroup.add(tiltGroup);
+
+                const tiltJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.0, 32), matBrass);
+                tiltJoint.rotation.z = Math.PI / 2;
+                tiltGroup.add(tiltJoint);
+
+                const payloadDeck = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.15, 1.2), matGunmetal);
+                payloadDeck.position.y = 0.5;
+                tiltGroup.add(payloadDeck);
+
+                const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.8), matGunmetal);
+                camBody.position.set(-0.4, 0.85, 0.2);
+                tiltGroup.add(camBody);
+
+                const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.3, 32), matLens);
+                camLens.rotation.x = Math.PI / 2;
+                camLens.position.set(-0.4, 0.85, 0.75);
+                tiltGroup.add(camLens);
+
+                const actuator = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.8, 32), matCrimson);
+                actuator.rotation.x = Math.PI / 2;
+                actuator.position.set(0.5, 0.85, 0.4);
+                tiltGroup.add(actuator);
+
+                sceneRef.current = { panGroup, tiltGroup };
+
+                const animate = () => {
+                    requestAnimationFrame(animate);
+                    if (controlsRef.current) controlsRef.current.update(); // Update mouse dragging
+                    renderer.render(scene, camera);
+                };
+                animate();
+
+                return () => {
+                    if (mountRef.current && renderer.domElement) {
+                        mountRef.current.removeChild(renderer.domElement);
+                    }
+                };
+            }, []);
+
+            useEffect(() => {
+                if (sceneRef.current) {
+                    const pRad = THREE.MathUtils.degToRad((pan - 90) * -1); 
+                    const tRad = THREE.MathUtils.degToRad(tilt - 90);
+                    sceneRef.current.panGroup.rotation.y = pRad;
+                    sceneRef.current.tiltGroup.rotation.x = tRad;
                 }
-            })
-            .catch(error => {
-                resultText.innerText = "Error analyzing file.";
-            });
+            }, [pan, tilt]);
+
+            return <div ref={mountRef} className="w-full h-72 cursor-grab active:cursor-grabbing"></div>;
         }
 
-        // 2. Poll the server for motor angles and update the dials
-        setInterval(() => {
-            fetch('/api/status')
-            .then(response => response.json())
-            .then(data => {
-                // Update the text
-                document.getElementById('pan-text').innerText = data.pan;
-                document.getElementById('tilt-text').innerText = data.tilt;
-                
-                // Rotate the CSS Dials
-                // We add/subtract to map 0-180 logic visually onto the circle
-                document.getElementById('pan-dial').style.transform = `rotate(${data.pan}deg)`;
-                document.getElementById('tilt-dial').style.transform = `rotate(${data.tilt}deg)`;
-            });
-        }, 200); // Check every 200 milliseconds for smooth animation
+        // ==========================================
+        // MAIN APPLICATION
+        // ==========================================
+        function App() {
+            const [telemetry, setTelemetry] = useState({ awake: false, pan: 90, tilt: 90, mode: "AUTO", siren_active: false });
+            const [uploadStatus, setUploadStatus] = useState({ message: "Awaiting telemetry input...", isAlert: false });
+            const [logs, setLogs] = useState(window.INITIAL_LOGS || []);
+
+            useEffect(() => {
+                const interval = setInterval(() => {
+                    fetch('/api/status')
+                        .then(res => res.json())
+                        .then(data => setTelemetry(data))
+                        .catch(err => console.error("Pipeline offline"));
+                }, 200); 
+                return () => clearInterval(interval);
+            }, []);
+
+            const handleUpload = async (e) => {
+                e.preventDefault();
+                const fileInput = document.getElementById('seismic-file');
+                if (fileInput.files.length === 0) {
+                    setUploadStatus({ message: "Please select a file.", isAlert: false });
+                    return;
+                }
+
+                setUploadStatus({ message: "Analyzing matrix...", isAlert: false });
+                const formData = new FormData();
+                formData.append("file", fileInput.files[0]);
+
+                try {
+                    const response = await fetch('/upload_seismic', { method: 'POST', body: formData });
+                    const data = await response.json();
+                    setUploadStatus({ message: data.message, isAlert: data.status === "ALERT" });
+                    if(data.status === "ALERT"){
+                        setTimeout(() => window.location.reload(), 2500); 
+                    }
+                } catch (error) {
+                    setUploadStatus({ message: "Inference server error.", isAlert: true });
+                }
+            };
+
+            // Manual Override Dispatcher
+            const sendControlCommand = async (actionName) => {
+                try {
+                    await fetch('/api/control', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: actionName })
+                    });
+                } catch (error) {
+                    console.error("Command failed to send.");
+                }
+            };
+            // Alarm / Siren Override Dispatcher
+            const fireSiren = async () => {
+                try {
+                    await fetch('/api/alarm', { method: 'POST' });
+                } catch (error) {
+                    console.error("Alarm toggle failed.");
+                }
+            };
+            return (
+                <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+                    
+                    {/* Header */}
+                    <header className="flex items-center justify-between border-b border-brass/20 pb-6 mb-8">
+                        <div>
+                            <h1 className="text-4xl font-display text-brass glow-text tracking-wider uppercase">
+                                Team Krushi
+                            </h1>
+                            <p className="text-gray-400 mt-1 font-mono text-sm tracking-widest">AUTONOMOUS EDGE DEFENSE NODE</p>
+                        </div>
+                        <div className={`flex items-center space-x-3 glass-panel px-5 py-2.5 rounded-full transition-all duration-500 ${telemetry.awake ? 'border-crimson/50 alert-glow' : 'border-brass/30'}`}>
+                            <div className={`w-3 h-3 rounded-full ${telemetry.awake ? 'bg-crimson animate-pulse' : 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]'}`}></div>
+                            <span className={`text-sm font-bold tracking-widest uppercase ${telemetry.awake ? 'text-crimson' : 'text-emerald-500'}`}>
+                                {telemetry.awake ? 'ACTIVE THREAT' : 'STANDBY'}
+                            </span>
+                        </div>
+                    </header>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        
+                        {/* LEFT COLUMN */}
+                        <div className="lg:col-span-2 space-y-8">
+                            
+                            {/* Vision Feed */}
+                            <div className="glass-panel rounded-2xl p-6 relative overflow-hidden group">
+                                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-brass to-transparent opacity-50"></div>
+                                <div className="flex justify-between items-center mb-5">
+                                    <h2 className="text-xl font-display text-gray-100 tracking-wide">Live Optical Array</h2>
+                                    <span className="text-xs text-brass font-mono bg-brass/10 px-3 py-1 rounded border border-brass/20">YOLOv8 STREAM</span>
+                                </div>
+                                <div className="rounded-xl overflow-hidden border-2 border-theatre bg-black aspect-video relative shadow-2xl">
+                                    <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSIjMDAwIiBmaWxsLW9wYWNpdHk9IjAuMSIvPgo8L3N2Zz4=')] opacity-20 pointer-events-none z-10"></div>
+                                    <img src="/video_feed" alt="Live Feed" className="w-full h-full object-cover relative z-0" />
+                                </div>
+                            </div>
+
+                            {/* Event Logs */}
+                            <div className="glass-panel rounded-2xl p-6">
+                                <h2 className="text-xl font-display text-gray-100 mb-5 tracking-wide">Telemetry Ledger</h2>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left text-sm">
+                                        <thead className="text-xs uppercase bg-theatre text-brass font-mono">
+                                            <tr>
+                                                <th className="px-5 py-4 rounded-tl-lg border-b border-brass/20">Timestamp</th>
+                                                <th className="px-5 py-4 rounded-tr-lg border-b border-brass/20">Event Signature</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="font-mono">
+                                            {logs.length > 0 ? logs.map((log, index) => (
+                                                <tr key={index} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                                                    <td className="px-5 py-4 text-xs text-gray-400">{log[0]}</td>
+                                                    <td className="px-5 py-4 text-crimson font-bold flex items-center">
+                                                        <span className="w-2 h-2 rounded-full bg-crimson mr-3 animate-pulse"></span> {log[1]}
+                                                    </td>
+                                                </tr>
+                                            )) : (
+                                                <tr>
+                                                    <td colSpan="2" className="px-5 py-10 text-center text-gray-500 italic">
+                                                        No anomalies detected.
+                                                    </td>
+                                                </tr>
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* RIGHT COLUMN */}
+                        <div className="space-y-8">
+                            
+                            {/* Digital Twin */}
+                            <div className="glass-panel rounded-2xl p-6 relative">
+                                <div className="absolute top-0 right-0 w-1 h-full bg-gradient-to-b from-transparent via-brass to-transparent opacity-30"></div>
+                                <h2 className="text-xl font-display text-gray-100 mb-2 tracking-wide">Mechatronic State</h2>
+                                <p className="text-xs text-gray-400 font-mono mb-4">LIVE 3D RENDER</p>
+                                <div className="rounded-xl border border-white/5 bg-gradient-to-b from-black to-theatre shadow-inner">
+                                    <DigitalTwin pan={telemetry.pan} tilt={telemetry.tilt} />
+                                </div>
+                            </div>
+
+                            {/* Kinematics Dials - FIXED CENTERING & RESPONSIVE */}
+                            <div className="glass-panel rounded-2xl p-6">
+                                <h2 className="text-xl font-display text-gray-100 mb-6 tracking-wide text-center">Mechatronic Telemetry</h2>
+                                
+                                <div className="flex flex-row justify-around items-center gap-4 flex-wrap">
+                                    
+                                    {/* PAN DIAL */}
+                                    <div className="flex flex-col items-center min-w-[120px]">
+                                        <div className="relative w-28 h-28 rounded-full border-2 border-brass/30 bg-theatre shadow-[inset_0_4px_20px_rgba(0,0,0,0.5)] overflow-hidden">
+                                            {/* Locked Needle Rotation */}
+                                            <div 
+                                                className="absolute bottom-1/2 left-1/2 w-1.5 h-12 bg-gradient-to-t from-brass to-yellow-200 rounded-full origin-bottom motor-dial"
+                                                style={{ 
+                                                    transform: `translateX(-50%) rotate(${telemetry.pan - 90}deg)`, 
+                                                    boxShadow: '0 0 15px rgba(212,175,55,0.6)' 
+                                                }}
+                                            ></div>
+                                            {/* Perfect Absolute Center Pin */}
+                                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 bg-obsidian border-2 border-brass rounded-full z-10 shadow-lg"></div>
+                                            {/* Base orientation text */}
+                                            <div className="absolute bottom-3 w-full text-center text-[10px] text-brass/40 font-mono tracking-widest">FRONT</div>
+                                        </div>
+                                        <div className="mt-5 text-center">
+                                            <p className="text-xs text-gray-400 font-bold uppercase tracking-widest whitespace-nowrap">Pan Axis</p>
+                                            <p className="text-2xl font-mono text-brass glow-text mt-1">{telemetry.pan}°</p>
+                                        </div>
+                                    </div>
+
+                                    {/* TILT DIAL */}
+                                    <div className="flex flex-col items-center min-w-[120px]">
+                                        <div className="relative w-28 h-28 rounded-full border-2 border-crimson/30 bg-theatre shadow-[inset_0_4px_20px_rgba(0,0,0,0.5)] overflow-hidden">
+                                            {/* Locked Needle Rotation */}
+                                            <div 
+                                                className="absolute bottom-1/2 left-1/2 w-1.5 h-12 bg-gradient-to-t from-crimson to-red-400 rounded-full origin-bottom motor-dial"
+                                                style={{ 
+                                                    transform: `translateX(-50%) rotate(${telemetry.tilt - 90}deg)`, 
+                                                    boxShadow: '0 0 15px rgba(220,38,38,0.6)' 
+                                                }}
+                                            ></div>
+                                            {/* Perfect Absolute Center Pin */}
+                                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 bg-obsidian border-2 border-crimson rounded-full z-10 shadow-lg"></div>
+                                            {/* Base orientation text */}
+                                            <div className="absolute bottom-3 w-full text-center text-[10px] text-crimson/40 font-mono tracking-widest">LEVEL</div>
+                                        </div>
+                                        <div className="mt-5 text-center">
+                                            <p className="text-xs text-gray-400 font-bold uppercase tracking-widest whitespace-nowrap">Tilt Axis</p>
+                                            <p className="text-2xl font-mono text-crimson mt-1">{telemetry.tilt}°</p>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            {/* Trigger Module */}
+                            <div className="glass-panel rounded-2xl p-6">
+                                <h2 className="text-xl font-display text-gray-100 mb-2 tracking-wide">Manual Override</h2>
+                                <form onSubmit={handleUpload} className="space-y-4 mt-5">
+                                    <div className="flex items-center justify-center w-full">
+                                        <label className="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-brass/30 rounded-lg cursor-pointer bg-black/40 hover:bg-brass/5 hover:border-brass/60 transition-all duration-300">
+                                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                                <svg className="w-6 h-6 mb-3 text-brass/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                                </svg>
+                                                <p className="text-xs text-gray-400 font-mono tracking-widest">SELECT SPECTROGRAM</p>
+                                            </div>
+                                            <input id="seismic-file" type="file" className="hidden" accept="image/png, image/jpeg" />
+                                        </label>
+                                    </div>
+                                    <button type="submit" className="w-full text-obsidian bg-brass hover:bg-yellow-500 font-bold tracking-widest rounded-lg text-sm px-5 py-3.5 transition-all shadow-[0_0_15px_rgba(212,175,55,0.3)] hover:shadow-[0_0_25px_rgba(212,175,55,0.6)] uppercase">
+                                        Inject Trigger
+                                    </button>
+                                </form>
+                                <div className={`mt-4 p-3 rounded-lg text-xs font-mono tracking-wide text-center border ${uploadStatus.isAlert ? 'bg-crimson/10 border-crimson/50 text-crimson' : 'bg-black/50 border-white/10 text-gray-400'}`}>
+                                    {uploadStatus.message}
+                                </div>
+
+                                {/* DYNAMIC PANIC BUTTON */}
+                                <button 
+                                    onClick={fireSiren}
+                                    className={`w-full mt-6 font-bold tracking-widest py-3 rounded-xl transition-all active:scale-95 flex items-center justify-center gap-2 
+                                        ${telemetry.siren_active 
+                                            ? 'bg-red-600 text-white shadow-[0_0_30px_rgba(220,38,38,1)] animate-pulse border-2 border-red-400' 
+                                            : 'bg-crimson/20 border-2 border-crimson text-red-500 hover:bg-crimson hover:text-white shadow-[0_0_15px_rgba(220,38,38,0.3)]'
+                                        }`}
+                                >
+                                    {telemetry.siren_active ? '🚨 SIREN ACTIVE - CLICK TO DISABLE' : '⚠️ DEPLOY SIREN'}
+                                </button>
+                            </div>
+
+                            {/* D-PAD MANUAL OVERRIDE */}
+                            <div className="glass-panel rounded-2xl p-6">
+                                <div className="flex justify-between items-center mb-4">
+                                    <h2 className="text-xl font-display text-gray-100 tracking-wide">Tactical Override</h2>
+                                    
+                                    {/* Auto/Manual Toggle Switch */}
+                                    <button 
+                                        onClick={() => sendControlCommand('TOGGLE_MODE')}
+                                        className={`px-4 py-1.5 rounded-full text-xs font-bold tracking-widest border transition-all ${telemetry.mode === 'AUTO' ? 'bg-emerald-900/30 border-emerald-500 text-emerald-400' : 'bg-brass/20 border-brass text-brass shadow-[0_0_10px_rgba(212,175,55,0.4)]'}`}
+                                    >
+                                        {telemetry.mode === 'AUTO' ? 'AI TRACKING' : 'MANUAL CONTROL'}
+                                    </button>
+                                </div>
+
+                                {/* D-Pad Layout */}
+                                <div className={`transition-opacity duration-300 ${telemetry.mode === 'AUTO' ? 'opacity-20 pointer-events-none' : 'opacity-100'}`}>
+                                    <div className="grid grid-cols-3 gap-2 w-48 mx-auto mt-6">
+                                        <div></div>
+                                        <button onClick={() => sendControlCommand('UP')} className="bg-obsidian border border-brass/30 hover:border-brass hover:bg-brass/10 text-gray-300 rounded-lg p-3 active:scale-95 transition-all shadow-md">
+                                            ▲
+                                        </button>
+                                        <div></div>
+                                        
+                                        <button onClick={() => sendControlCommand('LEFT')} className="bg-obsidian border border-brass/30 hover:border-brass hover:bg-brass/10 text-gray-300 rounded-lg p-3 active:scale-95 transition-all shadow-md">
+                                            ◀
+                                        </button>
+                                        <button onClick={() => sendControlCommand('RESET')} className="bg-brass text-obsidian font-bold text-xs rounded-lg p-3 active:scale-95 transition-all hover:shadow-[0_0_15px_rgba(212,175,55,0.6)]">
+                                            RST
+                                        </button>
+                                        <button onClick={() => sendControlCommand('RIGHT')} className="bg-obsidian border border-brass/30 hover:border-brass hover:bg-brass/10 text-gray-300 rounded-lg p-3 active:scale-95 transition-all shadow-md">
+                                            ▶
+                                        </button>
+                                        
+                                        <div></div>
+                                        <button onClick={() => sendControlCommand('DOWN')} className="bg-obsidian border border-brass/30 hover:border-brass hover:bg-brass/10 text-gray-300 rounded-lg p-3 active:scale-95 transition-all shadow-md">
+                                            ▼
+                                        </button>
+                                        <div></div>
+                                    </div>
+                                    <p className="text-center text-[10px] text-gray-500 mt-4 font-mono">D-PAD LOCKED TO 5° INCREMENTS</p>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
     </script>
+    {% endraw %}
 </body>
 </html>
