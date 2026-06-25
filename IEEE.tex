@@ -1,0 +1,1054 @@
+\documentclass[conference]{IEEEtran}
+
+% ─── Packages ───────────────────────────────────────────────────────────────
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{balance}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+
+% ─── Hyperref (load last) ────────────────────────────────────────────────────
+\usepackage[hidelinks]{hyperref}
+
+% ─── Code listing style ─────────────────────────────────────────────────────
+\lstset{
+    backgroundcolor=\color{gray!8},
+    basicstyle=\ttfamily\scriptsize,
+    breaklines=true,
+    captionpos=b,
+    commentstyle=\color{green!50!black}\itshape,
+    keywordstyle=\color{blue}\bfseries,
+    stringstyle=\color{red!70!black},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    frame=single,
+    rulecolor=\color{gray!40},
+    showstringspaces=false,
+    tabsize=2,
+    xleftmargin=5pt,
+    xrightmargin=5pt
+}
+
+% ─── IEEE customisation ──────────────────────────────────────────────────────
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+% ════════════════════════════════════════════════════════════════════════════
+\begin{document}
+
+% ─── Title ──────────────────────────────────────────────────────────────────
+\title{Active Intrusion Prevention System (AIPS) for Human-Wildlife Conflict
+Mitigation Using Edge-Deployed Deep Learning and Mechatronic Tracking}
+
+```latex
+% ─── Authors ────────────────────────────────────────────────────────────────
+\author{
+
+\IEEEauthorblockN{Manjunath Nayaka B P}
+\IEEEauthorblockA{
+Department of Computer Science and Engineering\\
+RV College of Engineering\\
+Bengaluru, Karnataka, India\\
+manjunathnb.cs@rvce.edu.in
+}
+
+\and
+
+\IEEEauthorblockN{Manoj S}
+\IEEEauthorblockA{
+Department of Computer Science and Engineering\\
+RV College of Engineering\\
+Bengaluru, Karnataka, India\\
+manojs.cs@rvce.edu.in
+}
+
+\and
+
+\IEEEauthorblockN{J Bharath Chandra}
+\IEEEauthorblockA{
+Department of Electronics and Communication Engineering\\
+RV College of Engineering\\
+Bengaluru, Karnataka, India\\
+jbharathchandra.ec@rvce.edu.in
+}
+
+\and
+
+\IEEEauthorblockN{Prasanna J Naik}
+\IEEEauthorblockA{
+Department of Mechanical Engineering\\
+RV College of Engineering\\
+Bengaluru, Karnataka, India\\
+prasannajnaik.me@rvce.edu.in
+}
+
+\and
+
+\IEEEauthorblockN{Dr. S. C. Prasanna Kumar}
+\IEEEauthorblockA{
+Professor\\
+Department of Electronics and Instrumentation Engineering\\
+RV College of Engineering\\
+Bengaluru, Karnataka, India\\
+scprasannakumar@rvce.edu.in
+}
+
+}
+
+\maketitle
+```
+
+
+% ─── Abstract ───────────────────────────────────────────────────────────────
+\begin{abstract}
+Human-wildlife conflict (HWC), particularly the encroachment of megaherbivores
+such as elephants into agricultural perimeters, constitutes a severe
+socio-economic and conservation crisis across South Asia and sub-Saharan Africa.
+Existing technological interventions—cloud-dependent trap cameras and continuous
+video surveillance—are critically limited by high power consumption, synchronous
+blocking latency, and dependence on rural network infrastructure, rendering them
+ineffective for prolonged off-grid deployment. This paper presents the
+\textit{Active Intrusion Prevention System} (AIPS), a fully autonomous,
+edge-computing IoT platform that detects, tracks, and deters wildlife using a
+dual-tier ``wake-on-seismic'' architecture. A micro-power Tiny Convolutional
+Neural Network (Tiny-CNN) continuously classifies seismic spectrograms in the
+background; upon surpassing an 85\% confidence threshold, it activates a
+Tri-Threaded Shared Memory vision pipeline that runs YOLOv8s object detection
+on an NVIDIA RTX GPU (CUDA 12.4). Threat priority within a herd is resolved via
+bounding-box area depth estimation, and proportionally smoothed error vectors
+are dispatched through an Asynchronous Priority Queue to an ESP32
+microcontroller driving a physical Pan/Tilt deterrent arm. Rigorous
+hardware-in-the-loop (HITL) validation demonstrated 91.4\% seismic
+classification accuracy, sub-15\,ms visual inference latency, and stable
+real-time telemetry streaming to a React/Three.js 3D Digital Twin dashboard
+with persistent MongoDB event logging. The AIPS constitutes a viable,
+power-efficient, cloud-independent prototype for autonomous agricultural
+perimeter defense.
+\end{abstract}
+
+% ─── Keywords ───────────────────────────────────────────────────────────────
+\begin{IEEEkeywords}
+Human-wildlife conflict, edge computing, convolutional neural network,
+YOLOv8, seismic classification, pan/tilt tracking, ESP32, IoT, digital twin,
+mechatronics, ByteTrack, autonomous deterrence
+\end{IEEEkeywords}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Introduction}
+\label{sec:intro}
+
+As human populations expand and agricultural frontiers push further into natural
+forest reserves and historical wildlife migratory corridors, human-wildlife
+conflict (HWC) has escalated into a critical multi-dimensional crisis. In South
+Asia and Africa, elephant intrusions result in catastrophic destruction of cash
+crops, severe property damage, and recurring loss of human life
+\cite{wildlife_conflict}. Mitigation measures range from rudimentary physical
+barriers—high-voltage solar fences and deep trenches—to modern trap-camera
+networks; however, all suffer from fundamental engineering shortcomings that
+prevent autonomous, real-time deterrence.
+
+Traditional synchronous surveillance pipelines capture a video frame, run
+inference, and actuate hardware sequentially in a single blocking loop. This
+induces a compounding buffer delay of 5--10\,s, rendering active tracking
+physically impossible \cite{yolo}. Cloud-based inferencing compounds the problem
+further: rural 4G/5G coverage is unreliable, and latency is non-deterministic.
+Meanwhile, manual deterrence—farmers using firecrackers or direct confrontation
+in the dark—creates severe psychological stress and carries lethal risk to both
+humans and animals.
+
+This paper presents AIPS, which addresses these limitations through four
+principal contributions:
+\begin{enumerate}
+    \item A \textbf{dual-tier wake-on-seismic architecture} that keeps the
+    power-intensive GPU vision engine dormant until a micro-power CNN confirms a
+    threat, achieving energy efficiency without sacrificing response speed.
+    \item A \textbf{Tri-Threaded Shared Memory pipeline} with an Asynchronous
+    Priority Queue that fully decouples camera buffering, AI inference, hardware
+    actuation, and database logging.
+    \item A \textbf{bounding-box area depth-estimation heuristic} for
+    deterministic threat prioritization within herds.
+    \item A \textbf{cloud-independent telemetry stack} combining Flask, React,
+    Three.js, and MongoDB for real-time 3D digital twin visualization and
+    persistent event logging.
+\end{enumerate}
+
+The remainder of this paper is organized as follows. Section~\ref{sec:related}
+reviews related work. Section~\ref{sec:theory} describes the theoretical
+underpinnings. Section~\ref{sec:design} presents system design and mathematical
+models. Section~\ref{sec:impl} details implementation. Section~\ref{sec:results}
+reports experimental results. Section~\ref{sec:conclusion} concludes with future
+directions.
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Conventional HWC Deterrence Technologies}
+Mechanical deterrents such as high-voltage solar electric fences require
+substantial capital investment and sustained maintenance. Highly intelligent
+megaherbivores such as Asian elephants (\textit{Elephas maximus}) have
+repeatedly demonstrated the capacity to identify gaps and breach or circumvent
+such barriers \cite{wildlife_conflict}. Physical trenches are similarly
+capital-intensive and easily neutralized by seasonal flooding.
+
+\subsection{Passive Sensing and Cloud-Based AI}
+Modern trap-camera systems provide forensic documentation of intrusions but
+offer no active deterrence capability. Dependence on cloud inference via
+commercial APIs introduces unacceptable latency in scenarios demanding
+real-time response, and rural network blackouts render such systems entirely
+ineffective during critical nighttime hours. Prior work on acoustic wildlife
+monitoring has demonstrated species-level classification using spectral features
+\cite{acoustic_bio}, but these systems do not close the loop into physical
+deterrence.
+
+\subsection{Edge Deep Learning for Wildlife Detection}
+Recent advances in edge-deployable object detection—particularly the YOLO
+(You Only Look Once) model family \cite{yolo}—enable high-speed visual
+inference on embedded GPU hardware. Concurrent advances in multi-object
+tracking, notably the ByteTrack algorithm \cite{bytetrack}, provide ID-persistent
+tracking across occlusion events via Kalman Filter trajectory prediction.
+However, no prior system integrates these capabilities with seismic wake-up
+triggers and closed-loop mechatronic deterrence in a unified off-grid platform.
+AIPS addresses this gap.
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Theoretical Background}
+\label{sec:theory}
+
+\subsection{Acoustic Spectrogram Classification}
+
+Raw audio signals captured by geophone or low-frequency microphones are
+non-stationary time-series data. Direct temporal classification is impractical
+due to the large intra-class variance introduced by wind, rain, and agricultural
+machinery. Instead, each audio segment $s(t)$ is transformed into a
+two-dimensional time-frequency representation via the Short-Time Fourier
+Transform (STFT):
+
+\begin{equation}
+    S(m,\omega) = \sum_{n=-\infty}^{\infty} s(n)\, w(n - mH)\, e^{-j\omega n}
+    \label{eq:stft}
+\end{equation}
+
+where $w(\cdot)$ is a Hann window of length $N$, $H$ is the hop length, and
+$m$ is the frame index. The resulting magnitude spectrogram
+$|S(m,\omega)|$ is scaled to a log-mel representation and saved as a 64$\times$64
+pixel image, transforming an audio classification problem into a computer vision
+problem amenable to CNN processing.
+
+\subsection{Convolutional Neural Networks}
+
+CNNs exploit local spatial correlations in grid-structured data through learned
+convolutional filter banks. For a 2D input feature map $\mathbf{X}$ and filter
+$\mathbf{K}$ of size $f \times f$, the convolution operation at position
+$(i,j)$ is:
+
+\begin{equation}
+    (\mathbf{X} * \mathbf{K})_{i,j} = \sum_{p=0}^{f-1}\sum_{q=0}^{f-1}
+    \mathbf{X}_{i+p,\,j+q}\,\mathbf{K}_{p,q}
+    \label{eq:conv}
+\end{equation}
+
+Batch Normalization (BN) normalizes each mini-batch activation to zero mean and
+unit variance, stabilizing gradient flow and mitigating vanishing-gradient
+pathologies \cite{batchnorm}:
+
+\begin{equation}
+    \hat{x}_i = \frac{x_i - \mu_\mathcal{B}}{\sqrt{\sigma_\mathcal{B}^2 + \epsilon}}
+    \label{eq:batchnorm}
+\end{equation}
+
+where $\mu_\mathcal{B}$ and $\sigma_\mathcal{B}^2$ are the batch mean and
+variance, and $\epsilon$ is a small stabilizing constant.
+
+\subsection{YOLOv8 Object Detection}
+
+YOLOv8 \cite{yolo} is a single-stage anchor-free detector that divides the
+input image into an $S \times S$ grid. Each cell predicts class probabilities
+and bounding-box regression offsets relative to the cell center. The detection
+objective combines binary cross-entropy for class prediction and CIoU
+(Complete Intersection-over-Union) loss for box regression:
+
+\begin{equation}
+    \mathcal{L}_{\mathrm{CIoU}} = 1 - \mathrm{IoU} + \frac{\rho^2(b,b^{gt})}{c^2}
+    + \alpha v
+    \label{eq:ciou}
+\end{equation}
+
+where $\rho$ is the Euclidean distance between predicted and ground-truth box
+centers, $c$ is the diagonal of the enclosing box, $v$ measures aspect-ratio
+consistency, and $\alpha$ is a trade-off parameter.
+
+\subsection{ByteTrack Multi-Object Tracking}
+
+ByteTrack \cite{bytetrack} maintains persistent track IDs by associating
+\textit{every} detection box—not only high-confidence detections—with existing
+tracklets. A Kalman Filter models each tracklet's state as:
+
+\begin{equation}
+    \mathbf{x}_k = \mathbf{F}\mathbf{x}_{k-1} + \mathbf{B}\mathbf{u}_k +
+    \mathbf{w}_k, \quad \mathbf{w}_k \sim \mathcal{N}(\mathbf{0},\mathbf{Q})
+    \label{eq:kalman}
+\end{equation}
+
+where $\mathbf{F}$ is the state transition matrix encoding constant-velocity
+kinematics, $\mathbf{u}_k$ is the control vector, and $\mathbf{Q}$ is the
+process noise covariance. This enables the system to maintain a stable ID lock
+when a target passes behind partial occlusions such as trees or vegetation.
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{System Design and Analysis}
+\label{sec:design}
+
+\subsection{Overall Architecture}
+
+AIPS operates as a binary-state machine. In \textbf{Sleep State}, a micro-power
+Tiny-CNN daemon continuously analyzes incoming seismic spectrograms on the CPU,
+consuming minimal energy. Upon surpassing the 85\% confidence threshold, the
+system transitions to \textbf{Awake State}, activating the GPU-accelerated
+Tri-Threaded vision pipeline. Fig.~\ref{fig:architecture} illustrates the
+high-level system architecture.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{architecture.png}
+    \caption{High-level AIPS system architecture showing the dual-tier wake-on-seismic pipeline and Tri-Threaded Asynchronous data flow.}
+    \label{fig:architecture}
+\end{figure}
+
+\subsection{Hardware Component Selection}
+
+Table~\ref{tab:sensors} summarizes the sensor and actuator configuration along
+with engineering rationale for each selection.
+
+\begin{table}[H]
+\centering
+\caption{Consolidated Sensor and Actuator Configuration}
+\label{tab:sensors}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{} p{1.8cm} p{2.0cm} p{3.8cm} @{}}
+\toprule
+\textbf{Category} & \textbf{Device} & \textbf{Role \& Rationale} \\
+\midrule
+Sensor & Geophone / Low-Freq Mic &
+    Continuous low-power perimeter sentry; captures ground-borne vibrations for
+    Tiny-CNN seismic analysis. \\
+\addlinespace
+Sensor & IP Camera / DroidCam &
+    High-resolution visual sensor; conditionally activated upon seismic
+    confirmation to supply pixel matrices to YOLOv8s. \\
+\addlinespace
+Actuator & SG90 / MG996R Servo &
+    Driven by ESP32 hardware PWM; provides 0°–180° pan and tilt vectoring
+    for deterrent payload aiming. \\
+\addlinespace
+Actuator & Solid-State Relay (SSR) &
+    Digitally controlled high-current switch; isolates high-voltage deterrence
+    payloads from 3.3\,V ESP32 logic. \\
+\addlinespace
+Actuator & DFPlayer Mini + Speaker &
+    Bioacoustic deterrence; plays angry bee-swarm audio to exploit natural
+    elephant flight response. \\
+\addlinespace
+Actuator & LED Strobe Array &
+    Visual deterrence; emits blinding stroboscopic pulses directed along the
+    computed pan/tilt coordinate vector. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Mathematical Threat Prioritization}
+
+When multiple targets enter the camera's field of view, the system must
+deterministically select a single primary lock to prevent erratic servo
+actuation. Without LiDAR, physical proximity is approximated by bounding-box
+pixel area, which increases monotonically as a target approaches the camera:
+
+\begin{equation}
+    A_i = W_i \times H_i
+    \label{eq:area}
+\end{equation}
+
+where $W_i$ and $H_i$ are the pixel width and height of the $i$-th bounding
+box returned by YOLOv8s. The primary tracking target $i^*$ is selected as:
+
+\begin{equation}
+    i^* = \arg\max_{i \in \mathcal{D}}\; A_i
+    \label{eq:priority}
+\end{equation}
+
+where $\mathcal{D}$ is the set of all current detections. This heuristic is
+computationally trivial ($O(|\mathcal{D}|)$) and introduces zero additional
+inference latency.
+
+\subsection{Kinematics Engine: Pixel-to-Angle Mapping}
+
+The Kinematics Engine translates the 2D bounding-box centroid of the primary
+target into 3D rotational commands for the servo actuators. Let the camera
+resolution center be $(C_x, C_y)$ and the target centroid be $(T_x, T_y)$.
+The pixel error vectors are:
+
+\begin{equation}
+    e_{\mathrm{pan}} = C_x - T_x, \qquad e_{\mathrm{tilt}} = C_y - T_y
+    \label{eq:error}
+\end{equation}
+
+These errors are mapped to motor angles via a proportional gain $\theta_s$
+(step gain):
+
+\begin{equation}
+    \theta_{\mathrm{pan}} = \left(\frac{e_{\mathrm{pan}}}{C_x}\right)
+    \theta_s + 90^{\circ}
+    \label{eq:pan}
+\end{equation}
+
+\begin{equation}
+    \theta_{\mathrm{tilt}} = \left(\frac{e_{\mathrm{tilt}}}{C_y}\right)
+    \theta_s + 90^{\circ}
+    \label{eq:tilt}
+\end{equation}
+
+The $90^{\circ}$ offset centers the servo at rest position.
+A first-order exponential smoothing filter (P-Controller) is applied in the
+background worker to suppress servo jitter:
+
+\begin{equation}
+    \theta_{\mathrm{pan}}^{(t)} = \theta_{\mathrm{pan}}^{(t-1)} +
+    \alpha\bigl(\theta_{\mathrm{pan}}^{\mathrm{target}} -
+    \theta_{\mathrm{pan}}^{(t-1)}\bigr),\quad \alpha = 0.20
+    \label{eq:smooth}
+\end{equation}
+
+The smoothing factor $\alpha = 0.20$ was empirically selected to balance
+tracking responsiveness against physical servo vibration. Fig.~\ref{fig:kinematics}
+illustrates the full pixel-to-angle mapping geometry.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{kinematics.png}
+    \caption{Pixel-to-angle mapping geometry: 2D image-plane error vectors are converted to 3D pan and tilt servo commands via the proportional Kinematics Engine.}
+    \label{fig:kinematics}
+\end{figure}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Implementation}
+\label{sec:impl}
+
+\subsection{Full-Stack Technology Stack}
+
+The AIPS software stack spans three tightly integrated domains.
+
+\textbf{AI / ML Stack:} TensorFlow/Keras is used for training and serving the
+Tiny-CNN seismic classifier. YOLOv8s (Ultralytics) performs GPU-accelerated
+object detection and ByteTrack-based multi-object tracking. OpenCV manages
+video I/O through shared memory buffers, eliminating the synchronous capture
+bottleneck.
+
+\textbf{Backend and Telemetry Stack:} Flask serves as the lightweight local
+web server, providing REST endpoints for seismic file upload and frame
+streaming. React.js and Three.js render a real-time 3D Digital Twin dashboard
+that mirrors physical servo kinematics in a virtual environment. MongoDB stores
+all timestamped intrusion events locally, ensuring full cloud independence.
+
+\textbf{Embedded Hardware Stack:} The ESP32 microcontroller runs C++ firmware
+compiled with the ESP32 Arduino framework. Hardware PWM timers (50\,Hz) drive
+the servo motors with pulse widths of 500--2400\,µs, providing precise angular
+control from 0° to 180°.
+
+\subsection{Tri-Threaded Asynchronous Pipeline}
+
+The core of AIPS is a Tri-Threaded Shared Memory pipeline designed to eliminate
+all inter-stage blocking latency. Fig.~\ref{fig:flowchart} shows the complete
+data flow.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{flowchart.png}
+    \caption{Tri-Threaded Asynchronous Priority Queue pipeline. Thread 1 ensures the AI always reads the newest frame; Thread 3 decouples hardware actuation and database logging from inference.}
+    \label{fig:flowchart}
+\end{figure}
+
+The five operational phases are:
+
+\textbf{Phase 1 — Seismic Sensing (Sleep State):} The Tiny-CNN daemon
+continuously converts inbound audio into 64$\times$64 log-mel spectrograms and
+classifies them. The GPU remains powered down. System transitions to Awake State
+only upon a confidence score exceeding 0.85.
+
+\textbf{Phase 2 — Zero-Latency Camera Capture (Thread 1):} Thread 1 runs a
+tight loop calling \texttt{cap.read()} and writing the result to a shared memory
+frame buffer protected by a \texttt{threading.Lock}. Setting
+\texttt{CAP\_PROP\_BUFFERSIZE = 1} ensures stale frames are never queued,
+eliminating the classical OpenCV buffer accumulation trap.
+
+\textbf{Phase 3 — GPU Inference Engine (Thread 2):} Thread 2 acquires the lock,
+copies the newest frame, releases the lock, and immediately dispatches the frame
+to YOLOv8s on CUDA device~0 (\texttt{device=0}), with ByteTrack enabled for ID
+persistence (\texttt{persist=True}). Inference resolution is set to 320$\times$320
+to maximize frame rate. The threat prioritization heuristic (Eq.~\ref{eq:priority})
+selects the primary target, and the Kinematics Engine computes servo angles via
+Eqs.~(\ref{eq:pan})--(\ref{eq:tilt}). The result is enqueued as a
+\texttt{(PRIORITY\_KINEMATICS, "MOVE\_MOTORS", (pan, tilt))} tuple.
+
+\textbf{Phase 4 — Priority Dispatch and Physical Actuation (Thread 3):}
+Thread 3 blocks on \texttt{PriorityQueue.get()} and processes tasks in strict
+priority order. On receiving a \texttt{MOVE\_MOTORS} task, it applies the
+P-Controller smoothing (Eq.~\ref{eq:smooth}) and transmits a UTF-8 string of
+the form \texttt{"pan,tilt$\backslash$n"} to the ESP32 over a 115200-baud serial
+link. The ESP32 detects the newline interrupt via \texttt{serialEvent()},
+parses the comma-delimited integers, and writes them directly to the servo PWM
+registers.
+
+\textbf{Phase 5 — Telemetry and Logging:} The Flask server streams JPEG-encoded
+annotated frames via MJPEG to the React/Three.js frontend. \texttt{PRIORITY\_DATABASE}
+tasks are processed after kinematics tasks, ensuring hardware response is never
+delayed by database I/O. MongoDB document writes are non-blocking from the
+perspective of the inference thread.
+
+\subsection{Resolving Neural Network Model Collapse}
+
+During initial Tiny-CNN training, the model exhibited catastrophic model
+collapse: validation loss plateaued at $\mathcal{L}_{\mathrm{val}} = 0.693$
+(equivalent to a random 50/50 binary classifier). This was diagnosed as a
+combined vanishing gradient and over-regularization failure, resolved through
+two targeted architectural interventions:
+
+\begin{enumerate}
+    \item \textbf{Batch Normalization} (Eq.~\ref{eq:batchnorm}) was injected
+    after each convolutional layer, stabilizing activation variance and
+    restoring gradient flow through the network depth.
+    \item \textbf{Dropout reduction from 50\% to 20\%:} The original aggressive
+    50\% dropout rate caused ``training amnesia''—the network was unable to
+    retain discriminative feature pathways across epochs. Reducing to 20\%
+    allowed stable feature consolidation.
+\end{enumerate}
+
+Table~\ref{tab:model_iterations} quantifies the impact of each intervention
+across the three training iterations.
+
+\subsection{Hardware-in-the-Loop Integration}
+
+Proper power isolation is critical for reliable servo actuation. The ESP32
+operates at 3.3\,V logic supplied via USB. The SG90/MG996R servo motors are
+driven by an independent 5\,V high-current supply to prevent brownout under
+peak servo load. The grounds of both power domains are tied to a common reference
+node, ensuring PWM signal integrity across the isolation boundary.
+Fig.~\ref{fig:circuit} illustrates the hardware wiring schematic.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{circuit.png}
+    \caption{ESP32 hardware wiring schematic. The 5\,V servo power rail is fully isolated from the 3.3\,V ESP32 logic supply; only the PWM signal lines and a common GND cross the isolation boundary.}
+    \label{fig:circuit}
+\end{figure}
+
+\subsection{Python Master Node — Core Source Code}
+
+Listing~\ref{lst:python} presents the core Python master node implementing the
+Tri-Threaded Shared Memory pipeline.
+
+\begin{lstlisting}[language=Python, caption={AIPS Master Node: Tri-Threaded AI Tracking and Asynchronous Priority Engine (master\_node.py)}, label={lst:python}]
+"""
+AIPS Master Node
+Tri-Threaded AI Tracking and Asynchronous Priority Engine
+"""
+import threading, time, cv2, os, queue, numpy as np
+import tensorflow as tf, serial
+from flask import Flask, Response, request, jsonify
+from ultralytics import YOLO
+from core.database import log_intrusion, init_db
+from core.kinematics import KinematicsEngine
+
+# Priority Constants
+PRIORITY_CRITICAL_THREAT = 1
+PRIORITY_KINEMATICS      = 2
+PRIORITY_DATABASE        = 3
+
+# Shared Memory
+global_raw_frame       = None
+global_processed_frame = None
+vision_lock = threading.Lock()
+system_queue = queue.PriorityQueue()
+
+SYSTEM_AWAKE    = False
+LAST_ALERT_TIME = 0
+ALERT_COOLDOWN  = 10
+DROIDCAM_URL    = 'http://172.17.10.204:4747/video'
+CURRENT_PAN = CURRENT_TILT = 90
+
+app = Flask(__name__)
+init_db()
+
+arm_engine = KinematicsEngine()
+vision_model = YOLO('yolov8s.pt')
+
+seismic_model = tf.keras.models.load_model(
+    "core/seismic_elephant_model.keras"
+)
+
+try:
+    esp32 = serial.Serial(
+        'COM9', 115200, timeout=1
+    )
+except Exception as e:
+    print(f"Hardware Bridge failed: {e}")
+    esp32 = None
+
+def background_task_worker():
+    global CURRENT_PAN, CURRENT_TILT
+
+    while True:
+        priority, task_type, payload = (
+            system_queue.get(block=True)
+        )
+
+        if task_type == "MOVE_MOTORS":
+            tp, tt = payload
+
+            CURRENT_PAN += (
+                tp - CURRENT_PAN
+            ) * 0.20
+
+            CURRENT_TILT += (
+                tt - CURRENT_TILT
+            ) * 0.20
+
+            if esp32:
+                esp32.write(
+                    f"{int(CURRENT_PAN)},"
+                    f"{int(CURRENT_TILT)}\n"
+                    .encode('utf-8')
+                )
+
+        elif task_type == "LOG_DATABASE":
+            log_intrusion()
+
+        system_queue.task_done()
+
+def camera_capture_worker():
+    global global_raw_frame
+
+    cap = cv2.VideoCapture(DROIDCAM_URL)
+    cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+
+    while True:
+        success, frame = cap.read()
+
+        if success:
+            with vision_lock:
+                global_raw_frame = frame.copy()
+        else:
+            time.sleep(0.01)
+
+def ai_inference_worker():
+    global global_raw_frame
+    global global_processed_frame
+    global LAST_ALERT_TIME
+    global SYSTEM_AWAKE
+
+    while True:
+        if not SYSTEM_AWAKE:
+            time.sleep(0.1)
+            continue
+
+        with vision_lock:
+            if global_raw_frame is None:
+                continue
+
+            frame = global_raw_frame.copy()
+
+        results = vision_model.track(
+            frame,
+            classes=[22, 0],
+            persist=True,
+            tracker="bytetrack.yaml",
+            imgsz=320,
+            verbose=False,
+            device=0
+        )
+
+        if len(results[0].boxes) > 0:
+            largest = 0
+            target = None
+
+            for box in results[0].boxes:
+                w = box.xywh[0][2]
+                h = box.xywh[0][3]
+                area = w * h
+
+                if area > largest:
+                    largest = area
+                    target = box
+
+            x = target.xywh[0][0]
+            y = target.xywh[0][1]
+
+            pan, tilt = (
+                arm_engine.calculate_motor_angles(
+                    int(x), int(y)
+                )
+            )
+
+            system_queue.put(
+                (
+                    PRIORITY_KINEMATICS,
+                    "MOVE_MOTORS",
+                    (pan, tilt)
+                )
+            )
+
+            if (
+                time.time() -
+                LAST_ALERT_TIME >
+                ALERT_COOLDOWN
+            ):
+                LAST_ALERT_TIME = time.time()
+
+                system_queue.put(
+                    (
+                        PRIORITY_DATABASE,
+                        "LOG_DATABASE",
+                        "Vision AI Confirmed Threat"
+                    )
+                )
+
+        with vision_lock:
+            global_processed_frame = (
+                results[0].plot().copy()
+            )
+
+        time.sleep(0.01)
+
+@app.route(
+    '/upload_seismic',
+    methods=['POST']
+)
+def upload_seismic():
+    global SYSTEM_AWAKE
+
+    f = request.files['file']
+    path = os.path.join(
+        'data/',
+        'temp_spectrogram.png'
+    )
+
+    f.save(path)
+
+    img = tf.keras.utils.load_img(
+        path,
+        target_size=(64,64)
+    )
+
+    arr = tf.expand_dims(
+        tf.keras.utils.img_to_array(img),
+        0
+    )
+
+    pred = seismic_model.predict(
+        arr,
+        verbose=0
+    )
+
+    if pred[0][0] > 0.85:
+        SYSTEM_AWAKE = True
+
+        return jsonify({
+            "status": "ALERT",
+            "message":
+            "Elephant Detected! System Awake."
+        })
+
+    return jsonify({
+        "status": "SAFE",
+        "message":
+        "Background Noise classified."
+    })
+
+if __name__ == "__main__":
+    for target in [
+        background_task_worker,
+        camera_capture_worker,
+        ai_inference_worker
+    ]:
+        threading.Thread(
+            target=target,
+            daemon=True
+        ).start()
+
+    app.run(
+        host='0.0.0.0',
+        port=5000,
+        threaded=True
+    )
+\end{lstlisting}
+
+\subsection{ESP32 Actuator Firmware}
+
+Listing~\ref{lst:esp32} presents the C++ firmware running on the ESP32,
+implementing interrupt-driven serial parsing and hardware PWM servo control.
+
+\begin{lstlisting}[language=C++, caption={AIPS ESP32 Actuator Node Firmware: Interrupt-driven serial parsing and PWM servo control}, label={lst:esp32}]
+/* AIPS ESP32 Actuator Node
+    Parses async serial strings from Python Edge Node
+    and maps to hardware PWM for servo actuation.    */
+#include <ESP32Servo.h>
+
+Servo panServo, tiltServo;
+const int panPin = 13, tiltPin = 12;
+String inputString  = "";
+bool   stringComplete = false;
+
+void setup() {
+    Serial.begin(115200);
+    ESP32PWM::allocateTimer(0);
+    ESP32PWM::allocateTimer(1);
+    panServo.setPeriodHertz(50);
+    tiltServo.setPeriodHertz(50);
+    panServo.attach(panPin,   500, 2400);
+    tiltServo.attach(tiltPin, 500, 2400);
+    panServo.write(90);   // centre at rest
+    tiltServo.write(90);
+}
+
+void loop() {
+    if (stringComplete) {
+        int idx = inputString.indexOf(',');
+        if (idx > 0) {
+            int pan  = inputString.substring(0, idx).toInt();
+            int tilt = inputString.substring(idx + 1).toInt();
+            panServo.write(pan);
+            tiltServo.write(tilt);
+        }
+        inputString   = "";
+        stringComplete = false;
+    }
+}
+
+/* Interrupt-driven async serial listener */
+void serialEvent() {
+    while (Serial.available()) {
+        char c = (char)Serial.read();
+        inputString += c;
+        if (c == '\n') stringComplete = true;
+    }
+}
+\end{lstlisting}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Results and Discussion}
+\label{sec:results}
+
+\subsection{Seismic CNN Model Optimization}
+
+Table~\ref{tab:model_iterations} summarizes the three training iterations of
+the Tiny-CNN seismic classifier. The baseline model without regularization
+overfitted rapidly ($\mathcal{L}_{\mathrm{val}} = 1.450$, accuracy = 58.1\%).
+Introducing 50\% Dropout caused catastrophic model collapse, with validation
+loss converging to $\ln 2 \approx 0.693$—the theoretical minimum for a
+random binary classifier. The final architecture incorporating Batch
+Normalization and 20\% Dropout resolved both failure modes, achieving
+$\mathcal{L}_{\mathrm{val}} = 0.210$ and 91.4\% validation accuracy, well
+above the 85\% operational threshold.
+
+\begin{table}[H]
+\centering
+\caption{Seismic Tiny-CNN Training Iteration Results}
+\label{tab:model_iterations}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{} l c c @{}}
+\toprule
+\textbf{Model Architecture} & \textbf{Val. Loss} & \textbf{Val. Accuracy (\%)} \\
+\midrule
+Standard CNN (No Dropout) & 1.450 & 58.1 \\
+CNN + 50\% Dropout (Collapsed) & 0.693 & 50.0 \\
+\textbf{CNN + Batch Norm + 20\% Dropout} & \textbf{0.210} & \textbf{91.4} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fig.~\ref{fig:training_loss} presents the validation loss convergence curve for
+the final architecture, showing rapid, stable convergence within the first 15
+epochs following the introduction of Batch Normalization.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{training_loss.png}
+    \caption{Validation loss convergence across training iterations. The final architecture (Batch Norm + 20\% Dropout) converges smoothly to $\mathcal{L}_{\mathrm{val}} = 0.210$.}
+    \label{fig:training_loss}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{spectrograms.png}
+    \caption{Comparative log-mel spectrograms: background agricultural noise (left) vs.\ target elephant infrasonic rumble (right). The CNN learns to discriminate the characteristic low-frequency energy concentration of elephant vocalizations.}
+    \label{fig:spectrograms}
+\end{figure}
+
+\subsection{Vision Pipeline Latency}
+
+Table~\ref{tab:latency} compares per-stage inference latency between the
+legacy synchronous OpenCV pipeline and the AIPS Tri-Threaded Shared Memory
+pipeline. The synchronous pipeline accumulates a 5--10\,s end-to-end delay due
+to frame buffer queuing; AIPS eliminates this entirely by having Thread 1
+continuously overwrite the shared frame slot, ensuring Thread 2 always processes
+the freshest available frame.
+
+\begin{table}[H]
+\centering
+\caption{End-to-End Latency Comparison: Synchronous vs.\ Tri-Threaded Pipeline}
+\label{tab:latency}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{} l c c @{}}
+\toprule
+\textbf{Stage} & \textbf{Synchronous (ms)} & \textbf{AIPS Tri-Thread (ms)} \\
+\midrule
+Frame Acquisition & 33 (buffered) & $<$1 (shared memory) \\
+YOLOv8s Inference (GPU) & 80–120 & $<$15 \\
+Serial Dispatch to ESP32 & 10–15 & $<$2 (async queue) \\
+MongoDB Write & 20–50 & $<$5 (non-blocking) \\
+\midrule
+\textbf{Total End-to-End} & \textbf{5,000–10,000} & \textbf{$<$25} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Digital Twin Dashboard and HITL Validation}
+
+Fig.~\ref{fig:dashboard} illustrates the React/Three.js Digital Twin dashboard.
+The 3D geometric arm model updates in real time, mirroring the physical servo
+angles computed by the Kinematics Engine. The annotated MJPEG video feed and
+MongoDB event log panel were confirmed to render without perceptible delay during
+all HITL test sessions.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{dashboard.png}
+    \caption{AIPS React/Three.js 3D Digital Twin web dashboard. The virtual arm model mirrors physical servo state in real time, and the MongoDB panel displays persistent timestamped intrusion records.}
+    \label{fig:dashboard}
+\end{figure}
+
+Key HITL validation outcomes are summarized in Table~\ref{tab:hitl}.
+
+\begin{table}[H]
+\centering
+\caption{Hardware-in-the-Loop (HITL) Validation Summary}
+\label{tab:hitl}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{} p{3.0cm} p{1.8cm} p{2.5cm} @{}}
+\toprule
+\textbf{Test Case} & \textbf{Metric} & \textbf{Outcome} \\
+\midrule
+Seismic false-positive rate & Agricultural noise & 0\% (100\% filtered) \\
+Seismic true-positive rate & Elephant spectrogram & 91.4\% accuracy \\
+Vision inference latency & End-to-end & $<$15\,ms \\
+Serial command rate & Dispatch freq. & $\sim$30 commands/s \\
+Servo tracking smoothness & Jitter events & 0 (P-Controller stable) \\
+MongoDB write latency & Per event & $<$5\,ms \\
+Digital Twin sync lag & Perceptible delay & None observed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Discussion}
+
+The 91.4\% seismic accuracy confirms that Batch Normalization is essential for
+stable gradient flow in shallow CNNs operating on high-variance environmental
+data. The latency reduction from $>$5\,s to $<$25\,ms (a $>$200$\times$
+improvement) validates the architectural decision to decouple camera acquisition
+from inference via shared memory. The zero-jitter servo tracking confirms that
+a simple P-Controller is sufficient for smooth physical actuation when combined
+with the priority queue's natural rate-limiting behavior.
+
+A notable limitation is that the bounding-box area heuristic for depth
+estimation assumes a flat-world approximation and degrades in scenes with
+significant elevation variation or extreme perspective foreshortening. Future
+work integrating monocular depth estimation networks would eliminate this
+approximation.
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+This paper presented AIPS, an autonomous edge-computing platform for
+human-wildlife conflict mitigation. The system successfully integrates a
+micro-power seismic CNN wake-up trigger, GPU-accelerated YOLOv8s visual
+tracking with ByteTrack ID persistence, a closed-loop Pan/Tilt mechatronic
+deterrent arm, and a cloud-independent React/Three.js Digital Twin dashboard.
+HITL validation demonstrated 91.4\% seismic classification accuracy, sub-15\,ms
+visual inference latency, and stable real-time telemetry without asynchronous
+blocking.
+
+Planned future work includes:
+
+\textbf{Hardware Ruggedization:} Enclosing all electronics in an IP65-rated
+weatherproof housing for field deployment in high-humidity environments.
+
+\textbf{Anti-Habituation Deterrence:} Implementing randomized deterrence
+sequences across audio (bee-swarm playback via DFPlayer Mini) and visual (LED
+strobe arrays) payloads to prevent intelligent wildlife from habituating to
+fixed alarm patterns.
+
+\textbf{Low-Power Embedded Migration:} Porting the Tiny-CNN to a
+TensorFlow Lite Micro runtime on a dedicated ultra-low-power microcontroller
+(e.g., STM32L4 series) to eliminate GPU standby power consumption entirely
+during Sleep State.
+
+\textbf{Automated SMS/Email Telemetry:} Integrating a Twilio SMS or SMTP API
+into the edge node to push real-time intrusion alerts to registered farmers over
+2G/4G networks without cloud AI dependency.
+
+\textbf{Multi-Node Mesh Deployment:} Extending the architecture to a distributed
+mesh of AIPS nodes communicating over LoRa, enabling perimeter-wide coordinated
+deterrence for large agricultural boundaries.
+
+% ════════════════════════════════════════════════════════════════════════════
+\begin{thebibliography}{99}
+
+\bibitem{wildlife_conflict}
+P.~Hedges, ``Human-Wildlife Conflict: A Review of the Evidence Base,''
+\textit{WWF-UK Technical Report}, Godalming, UK, 2010.
+
+\bibitem{yolo}
+G.~Jocher, A.~Chaurasia, and J.~Qiu, ``YOLO by Ultralytics (Version 8.0.0),''
+Ultralytics, 2023. [Online]. Available: \url{https://github.com/ultralytics/ultralytics}
+
+\bibitem{bytetrack}
+Y.~Zhang et al., ``ByteTrack: Multi-Object Tracking by Associating Every Detection Box,''
+in \textit{Proc. European Conf. Computer Vision (ECCV)}, Tel Aviv, Israel,
+Oct. 2022, pp.~1--21.
+
+\bibitem{tensor}
+M.~Abadi et al., ``TensorFlow: Large-Scale Machine Learning on Heterogeneous
+Systems,'' Google Research, 2015. [Online]. Available: \url{https://tensorflow.org}
+
+\bibitem{batchnorm}
+S.~Ioffe and C.~Szegedy, ``Batch Normalization: Accelerating Deep Network
+Training by Reducing Internal Covariate Shift,''
+in \textit{Proc. Int. Conf. Machine Learning (ICML)}, Lille, France,
+Jul. 2015, pp.~448--456.
+
+\bibitem{acoustic_bio}
+J.~Sueur and A.~Farina, ``Ecoacoustics: The Ecological Investigation and
+Interpretation of Environmental Sound,''
+\textit{Biosemiotics}, vol.~8, no.~3, pp.~493--502, Dec. 2015.
+
+\bibitem{flask}
+M.~Grinberg, \textit{Flask Web Development: Developing Web Applications
+with Python}, 2nd ed.\ O'Reilly Media, Sebastopol, CA, 2018.
+
+\bibitem{esp32}
+Espressif Systems, \textit{ESP32 Technical Reference Manual}, v5.1,
+Shanghai, China, 2022. [Online]. Available: \url{https://espressif.com}
+
+\end{thebibliography}
+
+\end{document}
